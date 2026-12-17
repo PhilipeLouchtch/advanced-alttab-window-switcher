@@ -11,10 +11,38 @@ An extension for GNOME Shell that enhances its following built-in switchers:
 
 [<img alt="" height="100" src="https://raw.githubusercontent.com/andyholmes/gnome-shell-extensions-badge/master/get-it-on-ego.svg?sanitize=true">](https://extensions.gnome.org/extension/4412/advanced-alttab-window-switcher/)
 
-![Window Switcher Popup](screenshots/screenshot.png)
+![Window Switcher Popup in the multi-row layout](screenshots/screenshot-grid.png)
+
+## About this fork
+This is a fork of [G-dH/advanced-alttab-window-switcher](https://github.com/G-dH/advanced-alttab-window-switcher) that fixes long-standing annoyances, mainly for people who use AATWS as a supercharged Alt+Tab.
+
+With many applications open and frequent switching, the original single-row list view gets in the way: it turns into a long strip that scrolls sideways, so most windows are out of sight and reaching one takes many key presses. The first change in this fork is therefore a grid layout that keeps every window in view.
+
+The fork is kept up to date with the latest Ubuntu release, currently Ubuntu 26.10 with GNOME 51.
+
+### Changes so far
+- **Multi-row (grid) layout**, turned on with *Multi-Row Layout* in the extension's preferences:
+  - Items wrap into rows instead of one horizontally scrolling row. By default a row holds as many items as fit the screen width; *Max Items per Row* sets a lower limit.
+  - All items have the same size, fitted tightly to the window previews. Window titles wrap onto up to 3 lines instead of being cut short or widening the item.
+  - The Up/Down arrow keys move the selection between rows. Hold Shift or Ctrl for the original Up/Down actions.
+  - If the grid is taller than 80% of the screen, it scrolls vertically and keeps the selected item in view.
+
+See [CHANGELOG.md](CHANGELOG.md) for details.
+
+The screenshot above is generated with `tools/screenshot/generate.sh`, which runs the extension in a headless GNOME Shell in Docker. Rerun it after changes that affect how the switcher looks.
+
+### Installing the fork
+Installing from extensions.gnome.org or from the GitHub releases described below gives you the original extension, without these changes. To install the fork, run:
+
+    git clone https://github.com/PhilipeLouchtch/advanced-alttab-window-switcher.git
+    cd advanced-alttab-window-switcher/
+    make install
+
+The fork uses the same extension ID as the original, so it replaces an installed copy of the original. Then log out and back in, enable the extension as described in [Enable installed extension](#enable-installed-extension), and turn on *Multi-Row Layout* in its preferences.
 
 ## Features:
 - Supports GNOME Shell 42 - 51 (legacy versions also available for 3.36 - 41)
+- Multi-row (grid) layout as an alternative to the single scrolling row (this fork)
 - Filters (all/workspace/monitor), sorting, grouping options, most of them switchable *on the fly*
 - Type to search - windows, apps, settings. Search can automatically switch current filter mode if needed
 - Hotkeys allow to control switcher and windows, including relocations
