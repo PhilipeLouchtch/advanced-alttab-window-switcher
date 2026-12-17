@@ -1,7 +1,7 @@
 ## Changelog
 ### Unreleased
 **Added:**
-- Multi-row layout option for the switcher popup, with an optional limit of items per row. Up/Down arrow keys move the selection between rows
+- Multi-row layout option for the switcher popup, with an optional limit of items per row. All grid cells have the same size, fitted to the previews, and window titles wrap onto up to 3 lines instead of widening the items. Up/Down arrow keys move the selection between rows
 
 
 ### v51.1 (2026-10-27)
