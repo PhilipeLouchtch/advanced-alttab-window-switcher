@@ -56,6 +56,8 @@ const GRID_MAX_HEIGHT_RATIO = 0.8;
 // Free space kept between the switcher and the monitor edges (px)
 const GRID_SCREEN_MARGIN = 20;
 const GRID_SCROLL_TIME = 100;
+// Maximum number of lines a title may wrap to in the multi-row layout
+const GRID_TITLE_MAX_LINES = 3;
 // St.ScrollView default fade size, used if the theme doesn't define -st-vfade-offset
 const GRID_FADE_OFFSET = 68;
 
@@ -84,13 +86,19 @@ const GridBoxLayout = GObject.registerClass({
         return container.get_children().filter(c => c.visible);
     }
 
+    // Cells are sized by the items' minimum width: the preview/icon plus
+    // the item padding, because window titles wrap in the grid (see
+    // WrappedTitleLabel in switcherItems.js). Using the natural width would
+    // let one long title widen every cell.
     _getCellSize(children) {
         let width = 0;
+        for (const child of children)
+            width = Math.max(width, child.get_preferred_width(-1)[0]);
+
         let height = 0;
-        for (const child of children) {
-            width = Math.max(width, child.get_preferred_width(-1)[1]);
+        for (const child of children)
             height = Math.max(height, child.get_preferred_height(width)[1]);
-        }
+
         return [width, height];
     }
 
@@ -320,6 +328,8 @@ export const SwitcherList = GObject.registerClass({
             includeFavorites: wsp._includeFavorites,
             searchActive: !!wsp._searchQuery,
             reverseOrder: wsp._shouldReverse(),
+            // in the multi-row layout, window titles wrap instead of widening the item
+            titleMaxLines: opt.MULTI_ROW ? GRID_TITLE_MAX_LINES : 0,
         };
     }
 

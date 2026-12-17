@@ -14,6 +14,7 @@ import St from 'gi://St';
 import Shell from 'gi://Shell';
 import GObject from 'gi://GObject';
 import Meta from 'gi://Meta';
+import Pango from 'gi://Pango';
 
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import { AppMenu } from 'resource:///org/gnome/shell/ui/appMenu.js';
@@ -37,6 +38,35 @@ export function init(me) {
 export function cleanGlobal() {
     _ = null;
 }
+
+/**
+ * Title label that wraps to the width it is given instead of asking for
+ * more, and shows at most maxLines lines, ellipsizing only beyond that.
+ * Used for window titles in the multi-row layout so that a long title
+ * doesn't make the item wider than its preview.
+ */
+const WrappedTitleLabel = GObject.registerClass({
+    GTypeName: `AATWSWrappedTitleLabel${Math.floor(Math.random() * 1000)}`,
+}, class WrappedTitleLabel extends St.Label {
+    _init(params, maxLines) {
+        super._init(params);
+        this._maxLines = maxLines;
+        this.clutter_text.set({
+            line_wrap: true,
+            line_wrap_mode: Pango.WrapMode.WORD_CHAR,
+            line_alignment: Pango.Alignment.CENTER,
+            // with wrapping on, Clutter adds the ellipsis only when the text
+            // is taller than the height allocated to it, which is capped below
+            ellipsize: Pango.EllipsizeMode.END,
+        });
+    }
+
+    vfunc_get_preferred_height(forWidth) {
+        // with wrap and ellipsize on, the minimum height is one line
+        const [min, nat] = super.vfunc_get_preferred_height(forWidth);
+        return [min, Math.min(nat, min * this._maxLines)];
+    }
+});
 
 function _createWindowClone(window, size) {
     let [width, height] = window.get_size();
@@ -114,11 +144,14 @@ export const WindowIcon = GObject.registerClass({
 
         let title = window.get_title() ?? '';
 
-        this.titleLabel = new St.Label({
+        const labelParams = {
             text: title,
             style_class: this._opt.colorStyle.TITLE_LABEL,
             x_align: Clutter.ActorAlign.CENTER,
-        });
+        };
+        this.titleLabel = this._switcherParams.titleMaxLines
+            ? new WrappedTitleLabel(labelParams, this._switcherParams.titleMaxLines)
+            : new St.Label(labelParams);
 
         let tracker = Shell.WindowTracker.get_default();
         this.app = tracker.get_window_app(window);
