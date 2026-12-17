@@ -137,6 +137,8 @@ export const Options = class Options {
             switcherPopupSecondTabSwitchFilter: ['boolean', 'switcher-popup-second-tab-switch-filter'],
             switcherWsThumbnails: ['int', 'switcher-ws-thumbnails'],
             singleAppPreviewSize: ['int', 'win-switcher-single-prev-size'],
+            switcherPopupMultiRow: ['boolean', 'switcher-popup-multi-row'],
+            switcherPopupMaxColumns: ['int', 'switcher-popup-max-columns'],
             winSwitcherPopupFilter: ['int', 'win-switcher-popup-filter'],
             winSwitcherPopupSorting: ['int', 'win-switcher-popup-sorting'],
             winSwitcherPopupOrder: ['int', 'win-switcher-popup-order'],
@@ -313,6 +315,8 @@ export const Options = class Options {
         this.NO_MODS_TIMEOUT       = this.get('switcherPopupPointerTimeout');
         this.INITIAL_DELAY         = this.get('switcherPopupTimeout');
         this.WRAPAROUND            = this.get('switcherPopupWrap');
+        this.MULTI_ROW             = this.get('switcherPopupMultiRow');
+        this.MAX_COLUMNS           = this.get('switcherPopupMaxColumns'); // 0 - as many as fit the screen width
         this.ACTIVATE_ON_HIDE      = this.get('switcherPopupActivateOnHide');
         this.UP_DOWN_ACTION        = this.get('switcherPopupUpDownAction');
         this.HOT_KEYS              = this.get('switcherPopupHotKeys');

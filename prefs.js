@@ -144,6 +144,8 @@ export default class AATWS extends ExtensionPreferences {
             o.ShowDirectActivation,
             o.ShowStatus,
             o.SingleAppPreviewSize,
+            o.MultiRow,
+            o.MaxColumns,
             // ---------------
             o.Input,
             o.RememberInput,
@@ -450,6 +452,26 @@ export default class AATWS extends ExtensionPreferences {
             null,
             singleAppPrevSizeScale,
             'singleAppPreviewSize'
+        );
+
+        optDict.MultiRow = itemFactory.getRowWidget(
+            _('Multi-Row Layout'),
+            _('Wraps switcher items into multiple rows instead of one scrolling row. Up/Down arrow keys move the selection between rows when the switcher has more than one row (use Shift/Ctrl for the original Up/Down actions)'),
+            itemFactory.newSwitch(),
+            'switcherPopupMultiRow'
+        );
+
+        const maxColumnsAdjustment = new Gtk.Adjustment({
+            upper: 50,
+            lower: 0,
+            step_increment: 1,
+            page_increment: 5,
+        });
+        optDict.MaxColumns = itemFactory.getRowWidget(
+            _('Max Items per Row'),
+            _('Maximum number of items in one row of the multi-row layout. 0 means as many as fit the screen width'),
+            itemFactory.newSpinButton(maxColumnsAdjustment),
+            'switcherPopupMaxColumns'
         );
 
         let popupTimeoutAdjustment = new Gtk.Adjustment({

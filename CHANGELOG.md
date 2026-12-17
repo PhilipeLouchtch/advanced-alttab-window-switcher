@@ -1,4 +1,9 @@
 ## Changelog
+### Unreleased
+**Added:**
+- Multi-row layout option for the switcher popup, with an optional limit of items per row. Up/Down arrow keys move the selection between rows
+
+
 ### v51.1 (2026-10-27)
 **Fixed:**
 - Memory leak that caused delays when opening the overview with workspace thumbnails enabled

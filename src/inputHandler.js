@@ -384,6 +384,9 @@ export class InputHandler {
     }
 
     _navigateUp() {
+        if (this._navigateGridRow(-1))
+            return;
+
         if (this._ctrlPressed() && !this._shiftPressed())
             this._wsp.moveWinToAdjacentWs(Clutter.ScrollDirection.UP);
         else if (this._ctrlPressed() && this._shiftPressed())
@@ -399,6 +402,9 @@ export class InputHandler {
     }
 
     _navigateDown() {
+        if (this._navigateGridRow(1))
+            return;
+
         if (this._ctrlPressed() && !this._shiftPressed())
             this._actions.moveWinToAdjacentWs(Clutter.ScrollDirection.DOWN);
         else if (this._ctrlPressed() && this._shiftPressed())
@@ -409,6 +415,17 @@ export class InputHandler {
             this._wsp._toggleSingleAppMode();
         else
             this._wsp._switchMonitor(Meta.DisplayDirection.DOWN);
+    }
+
+    // In the multi-row layout, Up/Down without modifiers move the selection between rows
+    _navigateGridRow(direction) {
+        const switcherList = this._wsp._switcherList;
+        if (this._ctrlPressed() || this._shiftPressed() || !switcherList?.getVerticalNeighbor || switcherList.rows < 2)
+            return false;
+
+        const index = switcherList.getVerticalNeighbor(this._wsp._selectedIndex, direction, this._opt.WRAPAROUND);
+        this._wsp._select(index);
+        return true;
     }
 
     _navigateLeft() {
