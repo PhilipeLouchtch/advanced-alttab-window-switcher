@@ -64,7 +64,28 @@ const WrappedTitleLabel = GObject.registerClass({
     vfunc_get_preferred_height(forWidth) {
         // with wrap and ellipsize on, the minimum height is one line
         const [min, nat] = super.vfunc_get_preferred_height(forWidth);
-        return [min, Math.min(nat, min * this._maxLines)];
+        if (forWidth < 0)
+            return [min, nat];
+
+        // Clutter's natural height can't be used for the number of lines:
+        // since GNOME 51, wrapped and ellipsized text reports a single line
+        // whatever the width, so measure the wrapped text with Pango
+        const textWidth = this.get_theme_node().adjust_for_width(forWidth);
+        const lines = Math.min(this._getLineCount(textWidth), this._maxLines);
+        const [, oneLineNat] = this.clutter_text.get_preferred_height(-1);
+        const [, oneLineLabel] = this.get_theme_node().adjust_preferred_height(oneLineNat, oneLineNat);
+        // a label's height is its padding plus `lines` lines of text
+        const height = Math.ceil(oneLineLabel + oneLineNat * (lines - 1));
+        return [min, height];
+    }
+
+    _getLineCount(width) {
+        const text = this.clutter_text;
+        const layout = text.create_pango_layout(text.text);
+        layout.set_font_description(text.get_font_description());
+        layout.set_wrap(text.line_wrap_mode);
+        layout.set_width(Math.max(1, Math.floor(width)) * Pango.SCALE);
+        return Math.max(1, layout.get_line_count());
     }
 });
 
