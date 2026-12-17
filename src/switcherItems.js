@@ -82,7 +82,12 @@ const WrappedTitleLabel = GObject.registerClass({
     _getLineCount(width) {
         const text = this.clutter_text;
         const layout = text.create_pango_layout(text.text);
-        layout.set_font_description(text.get_font_description());
+        // Don't use text.get_font_description(): its introspection data
+        // hands ownership of the actor's own font to JS, so the font gets
+        // freed when the wrapper is garbage collected and freed again by
+        // Clutter on the next style change, which crashes the shell.
+        // The theme node's font is what St applies to the text anyway.
+        layout.set_font_description(this.get_theme_node().get_font());
         layout.set_wrap(text.line_wrap_mode);
         layout.set_width(Math.max(1, Math.floor(width)) * Pango.SCALE);
         return Math.max(1, layout.get_line_count());
