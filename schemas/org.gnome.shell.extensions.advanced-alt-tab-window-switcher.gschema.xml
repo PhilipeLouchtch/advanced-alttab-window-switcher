@@ -229,6 +229,15 @@
     <key name='switcher-popup-wrap' type='b'>
       <default>true</default>
     </key>
+    <key name='switcher-popup-multi-row' type='b'>
+      <default>false</default>
+      <summary>Arrange switcher items in multiple rows</summary>
+    </key>
+    <key name='switcher-popup-max-columns' type='i'>
+      <range min='0' max='50'/>
+      <default>0</default>
+      <summary>Maximum number of items per row in the multi-row layout, 0 means as many as fit the screen width</summary>
+    </key>
     <key name='ws-switch-ignore-last' type='b'>
       <default>false</default>
     </key>

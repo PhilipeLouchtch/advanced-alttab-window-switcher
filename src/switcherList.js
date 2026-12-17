@@ -50,6 +50,117 @@ export function cleanGlobal() {
     _ = null;
 }
 
+// Fraction of the monitor height the multi-row switcher may occupy
+// before its content starts scrolling vertically
+const GRID_MAX_HEIGHT_RATIO = 0.8;
+// Free space kept between the switcher and the monitor edges (px)
+const GRID_SCREEN_MARGIN = 20;
+const GRID_SCROLL_TIME = 100;
+// St.ScrollView default fade size, used if the theme doesn't define -st-vfade-offset
+const GRID_FADE_OFFSET = 68;
+
+/**
+ * Layout manager that arranges children in a grid of uniform cells
+ * instead of a single row. It subclasses Clutter.BoxLayout so that
+ * St.BoxLayout (which casts its layout manager to ClutterBoxLayout
+ * when setting spacing/orientation) keeps working.
+ */
+const GridBoxLayout = GObject.registerClass({
+    GTypeName: `AATWSGridBoxLayout${Math.floor(Math.random() * 1000)}`,
+}, class GridBoxLayout extends Clutter.BoxLayout {
+    _init(params = {}) {
+        super._init({ orientation: Clutter.Orientation.HORIZONTAL });
+        // 0 = as many columns as fit into availWidth
+        this.maxColumns = params.maxColumns ?? 0;
+        this.availWidth = params.availWidth ?? Infinity;
+        // fill the grid so that the last item ends at the bottom-right cell
+        this.fillFromEnd = !!params.fillFromEnd;
+        this.columns = 1;
+        this.rows = 1;
+        this._offset = 0;
+    }
+
+    _getChildren(container) {
+        return container.get_children().filter(c => c.visible);
+    }
+
+    _getCellSize(children) {
+        let width = 0;
+        let height = 0;
+        for (const child of children) {
+            width = Math.max(width, child.get_preferred_width(-1)[1]);
+            height = Math.max(height, child.get_preferred_height(width)[1]);
+        }
+        return [width, height];
+    }
+
+    _updateGrid(container) {
+        const children = this._getChildren(container);
+        const n = children.length;
+        const [cellW, cellH] = this._getCellSize(children);
+        const spacing = this.spacing;
+
+        let columns = n;
+        if (cellW > 0 && Number.isFinite(this.availWidth))
+            columns = Math.floor((this.availWidth + spacing) / (cellW + spacing));
+        if (this.maxColumns > 0)
+            columns = Math.min(columns, this.maxColumns);
+        columns = Math.max(1, Math.min(columns, n));
+
+        this.columns = columns;
+        this.rows = Math.max(1, Math.ceil(n / columns));
+        this._offset = this.fillFromEnd ? this.rows * columns - n : 0;
+
+        return {
+            children,
+            cellW,
+            cellH,
+            spacing,
+            width: columns * cellW + (columns - 1) * spacing,
+            height: this.rows * cellH + (this.rows - 1) * spacing,
+        };
+    }
+
+    // position of the item in the visual grid
+    getCell(index) {
+        const pos = index + this._offset;
+        return [pos % this.columns, Math.floor(pos / this.columns)];
+    }
+
+    // item index for the given cell, or -1 if the cell is empty
+    getIndex(column, row, count) {
+        if (column < 0 || column >= this.columns || row < 0 || row >= this.rows)
+            return -1;
+        const index = row * this.columns + column - this._offset;
+        return index >= 0 && index < count ? index : -1;
+    }
+
+    vfunc_get_preferred_width(container, _forHeight) {
+        const { width } = this._updateGrid(container);
+        return [width, width];
+    }
+
+    vfunc_get_preferred_height(container, _forWidth) {
+        const { height } = this._updateGrid(container);
+        return [height, height];
+    }
+
+    vfunc_allocate(container, box) {
+        const { children, cellW, cellH, spacing, width } = this._updateGrid(container);
+        // center the grid horizontally if we got more space than needed
+        const xStart = box.x1 + Math.max(0, Math.floor((box.get_width() - width) / 2));
+        const childBox = new Clutter.ActorBox();
+        children.forEach((child, i) => {
+            const [col, row] = this.getCell(i);
+            childBox.x1 = xStart + col * (cellW + spacing);
+            childBox.y1 = box.y1 + row * (cellH + spacing);
+            childBox.x2 = childBox.x1 + cellW;
+            childBox.y2 = childBox.y1 + cellH;
+            child.allocate(childBox);
+        });
+    }
+});
+
 export const SwitcherList = GObject.registerClass({
     GTypeName: `SwitcherList${Math.floor(Math.random() * 1000)}`,
 }, class SwitcherList extends SwitcherPopup.SwitcherList {
@@ -58,6 +169,10 @@ export const SwitcherList = GObject.registerClass({
         this._opt = opt;
         this._switcherParams = this._getSwitcherParams(opt, wsp);
         this._wsp = wsp;
+
+        this._multiRow = !!opt.MULTI_ROW;
+        if (this._multiRow)
+            this._setGridLayout();
 
         this._addStatusLabel();
 
@@ -125,6 +240,58 @@ export const SwitcherList = GObject.registerClass({
         this.connect('destroy', this._onDestroy.bind(this));
     }
 
+    _setGridLayout() {
+        this._gridLayout = new GridBoxLayout({
+            maxColumns: this._opt.MAX_COLUMNS,
+            fillFromEnd: this._switcherParams.reverseOrder,
+        });
+        this._list.layout_manager = this._gridLayout;
+        // content of the grid can only overflow vertically
+        this._scrollView.remove_style_class_name('hfade');
+        this._scrollView.add_style_class_name('vfade');
+    }
+
+    // Space the grid can use, derived from the monitor the popup is shown on
+    _updateGridConstraints() {
+        const monitor = Main.layoutManager.monitors[this._wsp._monitorIndex] ?? Main.layoutManager.primaryMonitor;
+        const [, chromeW] = this.get_theme_node().adjust_preferred_width(0, 0);
+        const [, listChromeW] = this._list.get_theme_node().adjust_preferred_width(0, 0);
+        this._gridLayout.availWidth = Math.max(0, monitor.width - 2 * GRID_SCREEN_MARGIN - chromeW - listChromeW);
+        return monitor;
+    }
+
+    get rows() {
+        return this._gridLayout ? this._gridLayout.rows : 1;
+    }
+
+    // Returns index of the item in the given direction in the grid
+    // direction: -1 = row up, +1 = row down
+    getVerticalNeighbor(index, direction, wraparound) {
+        const grid = this._gridLayout;
+        const count = this._items.length;
+        if (!grid || grid.rows < 2 || index < 0)
+            return index;
+
+        const [col, row] = grid.getCell(index);
+        let targetRow = row + direction;
+        if (targetRow < 0 || targetRow >= grid.rows) {
+            if (!wraparound)
+                return index;
+            targetRow = targetRow < 0 ? grid.rows - 1 : 0;
+        }
+
+        let target = grid.getIndex(col, targetRow, count);
+        // the cell may be empty if the target row is not complete,
+        // select the closest item in that row
+        for (let d = 1; target === -1 && d < grid.columns; d++) {
+            target = grid.getIndex(col - d, targetRow, count);
+            if (target === -1)
+                target = grid.getIndex(col + d, targetRow, count);
+        }
+
+        return target === -1 ? index : target;
+    }
+
     _addStatusLabel() {
         if (!this._opt.STATUS)
             return;
@@ -190,7 +357,28 @@ export const SwitcherList = GObject.registerClass({
         });
     }
 
+    vfunc_get_preferred_width(forHeight) {
+        if (!this._gridLayout)
+            return super.vfunc_get_preferred_width(forHeight);
+
+        this._updateGridConstraints();
+        const [listMin, listNat] = this._list.get_preferred_width(-1);
+        return this.get_theme_node().adjust_preferred_width(listMin, listNat);
+    }
+
+    _getGridPreferredHeight() {
+        const monitor = this._updateGridConstraints();
+        let [listMin, listNat] = this._list.get_preferred_height(-1);
+        const maxHeight = Math.floor(monitor.height * GRID_MAX_HEIGHT_RATIO);
+        listMin = Math.min(listMin, maxHeight);
+        listNat = Math.min(listNat, maxHeight);
+        return this.get_theme_node().adjust_preferred_height(listMin, listNat);
+    }
+
     vfunc_get_preferred_height() {
+        if (this._gridLayout)
+            return this._addStatusLabelHeight(...this._getGridPreferredHeight());
+
         let maxChildMin = 0;
         let maxChildNat = 0;
 
@@ -215,15 +403,18 @@ export const SwitcherList = GObject.registerClass({
         let themeNode = this.get_theme_node();
         let [minHeight, natHeight] = themeNode.adjust_preferred_height(maxChildMin, maxChildNat);
 
-        spacing = this.get_theme_node().get_padding(St.Side.BOTTOM);
+        return this._addStatusLabelHeight(minHeight, natHeight);
+    }
+
+    _addStatusLabelHeight(minHeight, natHeight) {
+        const spacing = this.get_theme_node().get_padding(St.Side.BOTTOM);
         let labelMin, labelNat;
         if (this._statusLabel)
             [labelMin, labelNat] = this._statusLabel.get_preferred_height(-1);
         else
             [labelMin, labelNat] = [0, 0];
 
-        multiplier = 0;
-        multiplier += this._opt.STATUS ? 1 : 0;
+        const multiplier = this._opt.STATUS ? 1 : 0;
         minHeight += multiplier * labelMin + spacing;
         natHeight += multiplier * labelNat + spacing;
 
@@ -247,6 +438,12 @@ export const SwitcherList = GObject.registerClass({
 
 
         this.set_allocation(box);
+
+        // the highlighted item could not be scrolled into view before the first allocation
+        if (this._gridLayout && !this._gridScrollInitialized && this._highlighted > -1) {
+            this._gridScrollInitialized = true;
+            this._scrollToItemVertically(this._highlighted, false);
+        }
 
         if (this._statusLabel) {
             const childBox = new Clutter.ActorBox();
@@ -292,6 +489,11 @@ export const SwitcherList = GObject.registerClass({
 
         this._highlighted = index;
 
+        if (this._gridLayout) {
+            this._scrollToItemVertically(index);
+            return;
+        }
+
         let adjustment = this._scrollView.get_hadjustment
             ? this._scrollView.get_hadjustment()
             : this._scrollView.get_hscroll_bar().adjustment;
@@ -303,6 +505,44 @@ export const SwitcherList = GObject.registerClass({
             this._scrollToRight(index);
         else if (this._items[index].allocation.x1 - value < 0)
             this._scrollToLeft(index);
+    }
+
+    _scrollToItemVertically(index, animate = true) {
+        const item = this._items[index];
+        if (!item)
+            return;
+
+        const adjustment = this._scrollView.get_vadjustment
+            ? this._scrollView.get_vadjustment()
+            : this._scrollView.get_vscroll_bar().adjustment;
+        const [value, lower_, upper, stepIncrement_, pageIncrement_, pageSize] = adjustment.get_values();
+        const { y1, y2 } = item.allocation;
+        // allocation is not valid before the first layout pass
+        if (y2 <= y1)
+            return;
+
+        // keep the item out of the faded edge of the scroll view
+        const [found, fadeOffset] = this._scrollView.get_theme_node().lookup_length('-st-vfade-offset', false);
+        const margin = Math.min(found ? fadeOffset : GRID_FADE_OFFSET, Math.max(0, (pageSize - (y2 - y1)) / 2));
+
+        let newValue = value;
+        if (y1 - margin < value)
+            newValue = Math.max(0, y1 - margin);
+        else if (y2 + margin > value + pageSize)
+            newValue = Math.min(upper - pageSize, y2 + margin - pageSize);
+
+        if (newValue === value)
+            return;
+
+        if (!animate) {
+            adjustment.set_value(newValue);
+            return;
+        }
+
+        adjustment.ease(newValue, {
+            progress_mode: Clutter.AnimationMode.EASE_OUT_QUAD,
+            duration: GRID_SCROLL_TIME,
+        });
     }
 
     _removeWindow(window) {
