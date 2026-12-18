@@ -119,6 +119,7 @@ export const Options = class Options {
             switcherPopupWrap: ['boolean', 'switcher-popup-wrap'],
             switcherPopupHotKeys: ['boolean', 'switcher-popup-hot-keys'],
             switcherPopupHoverSelect: ['boolean', 'switcher-popup-hover-select'],
+            switcherPopupHoverThreshold: ['int', 'switcher-popup-hover-threshold'],
             switcherPopupScrollOut: ['int', 'switcher-popup-scroll-out'],
             switcherPopupScrollIn: ['int', 'switcher-popup-scroll-in'],
             switcherPopupTooltipTitle: ['int', 'switcher-popup-tooltip-title'],
@@ -329,6 +330,7 @@ export const Options = class Options {
         this.SEARCH_DEFAULT        = this.get('switcherPopupStartSearch');
         this.CAPTIONS_SCALE        = this.get('switcherPopupTooltipLabelScale') / 100;
         this.HOVER_SELECT          = this.get('switcherPopupHoverSelect');
+        this.HOVER_THRESHOLD       = this.get('switcherPopupHoverThreshold'); // px, 0 - off
         this.SYNC_FILTER           = this.get('switcherPopupSyncFilter');
         this.INTERACTIVE_INDICATORS = this.get('switcherPopupInteractiveIndicators');
         this.INPUT_SOURCE_ID       = this.get('inputSourceId');

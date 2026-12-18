@@ -52,11 +52,6 @@ let _;
 
 export const ANIMATION_TIME = 200;
 const DISABLE_HOVER_TIMEOUT = 500; // milliseconds
-// After a keyboard-triggered popup opens, hovering selects an item only once the
-// pointer has moved at least this far (px) from where it was when the popup opened,
-// so a pointer resting over the popup or a small accidental movement doesn't change
-// the selection made with the keyboard
-const HOVER_UNLOCK_DISTANCE = 24;
 const SCROLL_TIMEOUT = 200;
 const SCROLL_SELECTION_TIMEOUT = 20;
 
@@ -590,12 +585,16 @@ export const WindowSwitcherPopup = {
         }
     },
 
+    // After a keyboard-triggered popup opens, hovering selects an item only once the
+    // pointer has moved at least opt.HOVER_THRESHOLD px from where it was when the
+    // popup opened, so a pointer resting over the popup or a small accidental
+    // movement doesn't change the selection made with the keyboard
     _isHoverUnlocked() {
-        if (this._hoverUnlocked || !this._keyboardTriggered || !this._pointer)
+        if (this._hoverUnlocked || !this._keyboardTriggered || !this._pointer || !opt.HOVER_THRESHOLD)
             return true;
 
         const [x, y] = global.get_pointer();
-        if (Math.hypot(x - this._pointer.x, y - this._pointer.y) < HOVER_UNLOCK_DISTANCE)
+        if (Math.hypot(x - this._pointer.x, y - this._pointer.y) < opt.HOVER_THRESHOLD)
             return false;
 
         // once the pointer has really moved, hover works as usual until the popup closes

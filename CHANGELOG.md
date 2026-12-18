@@ -1,7 +1,7 @@
 ## Changelog
 ### Unreleased
 **Fixed:**
-- A resting or slightly moved mouse pointer over the switcher could change the selection made with the keyboard, so releasing Alt activated a different window. After a keyboard Alt+Tab, hovering now selects items only once the pointer has moved at least 24 px
+- A resting or slightly moved mouse pointer over the switcher could change the selection made with the keyboard, so releasing Alt activated a different window. After a keyboard Alt+Tab, hovering now selects items only once the pointer has moved at least 24 px, configurable with *Hover Movement Threshold* (0 disables it)
 
 **Added:**
 - Multi-row layout option for the switcher popup, with an optional limit of items per row. All grid cells have the same size, fitted to the previews, and window titles wrap onto up to 3 lines instead of widening the items. Up/Down arrow keys move the selection between rows

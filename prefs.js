@@ -131,6 +131,7 @@ export default class AATWS extends ExtensionPreferences {
             o.SyncFilter,
             o.WraparoundSelector,
             o.HoverSelectsItem,
+            o.HoverThreshold,
             o.DelayShowingSwitcher,
             o.InteractiveIndicators,
             o.ShowIfNoWin,
@@ -362,6 +363,19 @@ export default class AATWS extends ExtensionPreferences {
             _('Automatically selects a switcher item when the mouse pointer hovers over it'),
             itemFactory.newSwitch(),
             'switcherPopupHoverSelect'
+        );
+
+        const hoverThresholdAdjustment = new Gtk.Adjustment({
+            upper: 200,
+            lower: 0,
+            step_increment: 4,
+            page_increment: 20,
+        });
+        optDict.HoverThreshold = itemFactory.getRowWidget(
+            _('Hover Movement Threshold (px)'),
+            _('After opening the switcher with the keyboard, hovering selects items only once the mouse pointer has moved this far. Prevents a resting or slightly moved pointer from changing the selection made with the keyboard. 0 disables the threshold'),
+            itemFactory.newSpinButton(hoverThresholdAdjustment),
+            'switcherPopupHoverThreshold'
         );
 
         optDict.InteractiveIndicators = itemFactory.getRowWidget(
