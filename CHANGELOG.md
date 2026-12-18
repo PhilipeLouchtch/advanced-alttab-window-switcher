@@ -1,7 +1,8 @@
 ## Changelog
-### Unreleased
+### Changes in this fork (not in the original extension)
 **Added:**
 - Multi-row layout option for the switcher popup, with an optional limit of items per row. All grid cells have the same size, fitted to the previews, and window titles wrap onto up to 3 lines instead of widening the items. Up/Down arrow keys move the selection between rows
+- *Hover Movement Threshold* option: after opening the switcher with the keyboard, hovering selects items only once the mouse pointer has moved at least this far (default 24 px, 0 disables it), so a resting or slightly moved pointer doesn't change the selection made with the keyboard
 
 
 ### v51.1 (2026-10-27)

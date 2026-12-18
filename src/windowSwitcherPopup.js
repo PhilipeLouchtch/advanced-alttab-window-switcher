@@ -585,6 +585,23 @@ export const WindowSwitcherPopup = {
         }
     },
 
+    // After a keyboard-triggered popup opens, hovering selects an item only once the
+    // pointer has moved at least opt.HOVER_THRESHOLD px from where it was when the
+    // popup opened, so a pointer resting over the popup or a small accidental
+    // movement doesn't change the selection made with the keyboard
+    _isHoverUnlocked() {
+        if (this._hoverUnlocked || !this._keyboardTriggered || !this._pointer || !opt.HOVER_THRESHOLD)
+            return true;
+
+        const [x, y] = global.get_pointer();
+        if (Math.hypot(x - this._pointer.x, y - this._pointer.y) < opt.HOVER_THRESHOLD)
+            return false;
+
+        // once the pointer has really moved, hover works as usual until the popup closes
+        this._hoverUnlocked = true;
+        return true;
+    },
+
     _storePointerPosition() {
         if (!this._pointer) {
             this._pointer = [];
@@ -902,7 +919,7 @@ export const WindowSwitcherPopup = {
     },
 
     _itemEntered(switcher, n) {
-        if (!this.mouseActive)
+        if (!this.mouseActive || !this._isHoverUnlocked())
             return;
         const item = this._items[n];
         // avoid unnecessary reentrance, reenter only when close button needs to be displayed
